@@ -19,7 +19,7 @@ training, evaluation against a baseline, and serving.
 Requires Python 3.11+.
 
 ```bash
-git clone <this repo> && cd room-inventory-detector
+git clone https://github.com/rajidkkfinnest-ops/room-inventory-detector.git && cd room-inventory-detector
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt          # CPU PyTorch; ~1 GB download
 cp .env.example .env
@@ -85,7 +85,8 @@ to store images on S3 instead. Keys live only in `.env`, which is git-ignored.
 
 ## Training your own model
 
-**Easiest:** open [training/colab_train.ipynb](training/colab_train.ipynb) in Google Colab
+**Easiest:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rajidkkfinnest-ops/room-inventory-detector/blob/main/training/colab_train.ipynb)
+open [training/colab_train.ipynb](training/colab_train.ipynb) in Google Colab
 (T4 GPU) — it runs every step below and saves checkpoints to Google Drive.
 
 Locally: `pip install -r requirements-train.txt`, then:
@@ -129,7 +130,7 @@ Free CPU Space, built from the Dockerfile:
 ```bash
 pip install -r requirements-train.txt
 huggingface-cli login                       # token with write access
-python deploy/push_space.py <hf-user>/room-inventory-detector --github https://github.com/<you>/<repo>
+python deploy/push_space.py <hf-user>/room-inventory-detector --github https://github.com/rajidkkfinnest-ops/room-inventory-detector
 ```
 
 It deploys the last git commit plus `models/best.pt` (if present). Free Spaces have a
