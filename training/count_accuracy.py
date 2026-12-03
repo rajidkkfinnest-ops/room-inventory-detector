@@ -48,7 +48,8 @@ def main():
             print(f"skip {row['image']}: cannot read")
             continue
         predicted = detector.detect(img).counts
-        expected = {c: int(row.get(c) or 0) for c in ROOM_CLASSES if c in row}
+        # Classes missing from the CSV count as 0, so false positives are penalised.
+        expected = {c: int(row.get(c) or 0) for c in ROOM_CLASSES}
         ok = all(predicted.get(c, 0) == n for c, n in expected.items())
         exact_images += ok
         for c, n in expected.items():

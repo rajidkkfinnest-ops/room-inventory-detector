@@ -1,0 +1,4 @@
+# Extra packages for dataset prep / training (not needed to run the API).
+-r requirements.txt
+roboflow>=1.1
+huggingface_hub>=0.25  # deploy/push_space.py

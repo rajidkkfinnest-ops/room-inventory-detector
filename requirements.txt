@@ -12,3 +12,4 @@ ultralytics>=8.3
 torch>=2.6
 torchvision>=0.21
 gunicorn>=23.0
+whitenoise>=6.7

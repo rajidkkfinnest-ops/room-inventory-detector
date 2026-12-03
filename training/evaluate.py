@@ -51,7 +51,8 @@ def coco_view_of_dataset(cfg: dict, split: str, coco_names: dict[int, str], tmp:
                     rows.append(" ".join([str(room_to_coco[int(p[0])]), *p[1:]]))
         (out_lbls / f"{img.stem}.txt").write_text("\n".join(rows))
     data = tmp / "data.yaml"
-    data.write_text(yaml.safe_dump({"path": str(tmp), split: f"images/{split}", "val": f"images/{split}",
+    data.write_text(yaml.safe_dump({"path": str(tmp), "train": f"images/{split}", "val": f"images/{split}",
+                                    split: f"images/{split}",
                                     "names": coco_names}))
     return data
 
@@ -96,7 +97,7 @@ def main():
     g.add_argument("--baseline", help="COCO-pretrained weights, e.g. yolov8n.pt")
     ap.add_argument("--data", type=Path, default=DATA_YAML)
     ap.add_argument("--split", default="test", choices=["val", "test"])
-    ap.add_argument("--epochs", default="?", help="for the RESULTS.md entry")
+    ap.add_argument("--epochs", default="—", help="for the RESULTS.md entry")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--record", action="store_true", help="append results to RESULTS.md")
     args = ap.parse_args()

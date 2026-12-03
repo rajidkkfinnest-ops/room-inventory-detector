@@ -85,32 +85,63 @@ to store images on S3 instead. Keys live only in `.env`, which is git-ignored.
 
 ## Training your own model
 
+**Easiest:** open [training/colab_train.ipynb](training/colab_train.ipynb) in Google Colab
+(T4 GPU) — it runs every step below and saves checkpoints to Google Drive.
+
+Locally: `pip install -r requirements-train.txt`, then:
+
 ```
-datasets/raw/roboflow/       # export from Roboflow Universe (YOLOv8 format)
-datasets/raw/kerala_homes/   # your own 150–200 labelled photos
+datasets/raw/<roboflow exports>/   # from training/download_roboflow.py
+datasets/raw/kerala_homes/         # your own 150–200 labelled photos (YOLOv8 export)
 ```
 
 1. Label following [docs/LABELING_GUIDE.md](docs/LABELING_GUIDE.md).
-2. Merge sources, remap classes, split 70/20/10 and check you have ≥ 100 labels per class:
+2. Download public data from Roboflow Universe (`ROBOFLOW_API_KEY` in `.env`):
    ```bash
-   python training/split_dataset.py datasets/raw/roboflow datasets/raw/kerala_homes
+   python training/download_roboflow.py <workspace>/<project>/<version>
    ```
-3. Train both candidates (on Colab: `--device 0 --project /content/drive/MyDrive/runs`):
+3. Merge sources, remap class names onto ours, split 70/20/10 and check you have ≥ 100 labels per class:
+   ```bash
+   python training/split_dataset.py datasets/raw/*
+   ```
+4. Train both candidates (on Colab: `--device 0 --project /content/drive/MyDrive/runs`):
    ```bash
    python training/train.py --model yolov8n.pt --epochs 80
    python training/train.py --model yolov8s.pt --epochs 80
    ```
    Interrupted? `python training/train.py --resume <run>/weights/last.pt`
-4. Evaluate on the test split and record everything in [RESULTS.md](RESULTS.md):
+5. Evaluate on the test split and record everything in [RESULTS.md](RESULTS.md):
    ```bash
    python training/evaluate.py --baseline yolov8n.pt --record
    python training/evaluate.py --weights runs/train/yolov8n_e80/weights/best.pt --epochs 80 --record
    ```
-5. Check counting accuracy against 20 hand-counted photos:
+6. Check counting accuracy against 20 hand-counted photos (CSV format:
+   [training/counts_template.csv](training/counts_template.csv)):
    ```bash
    python training/count_accuracy.py --images datasets/count_test --csv datasets/count_test/counts.csv
    ```
-6. Copy the winner to `models/best.pt` and restart the server.
+7. Copy the winner to `models/best.pt` and restart the server.
+
+## Live demo (Hugging Face Spaces)
+
+Free CPU Space, built from the Dockerfile:
+
+```bash
+pip install -r requirements-train.txt
+huggingface-cli login                       # token with write access
+python deploy/push_space.py <hf-user>/room-inventory-detector --github https://github.com/<you>/<repo>
+```
+
+It deploys the last git commit plus `models/best.pt` (if present). Free Spaces have a
+temporary disk, so history resets on restart unless you add the `AWS_*` secrets.
+
+## Demo GIF
+
+```bash
+python deploy/make_demo_gif.py photos/living.jpg photos/bedroom.jpg -o docs/demo.gif
+```
+
+Then add `![demo](docs/demo.gif)` near the top of this README.
 
 ## Project layout
 
@@ -126,7 +157,9 @@ detector/
   models.py             Inspection (history)
   templates/, static/   demo pages
   tests.py              API tests (fake model, no weights needed)
-training/               dataset split, train, evaluate, count accuracy
+training/               Roboflow download, dataset split, train, evaluate,
+                        count accuracy, Colab notebook
+deploy/                 Hugging Face Spaces deploy, demo GIF maker
 docs/LABELING_GUIDE.md
 RESULTS.md              every training run
 ```
