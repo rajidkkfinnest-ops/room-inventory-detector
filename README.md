@@ -85,9 +85,23 @@ to store images on S3 instead. Keys live only in `.env`, which is git-ignored.
 
 ## Training your own model
 
-**Easiest:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rajidkkfinnest-ops/room-inventory-detector/blob/main/training/colab_train.ipynb)
-open [training/colab_train.ipynb](training/colab_train.ipynb) in Google Colab (T4 GPU) and
-**Run all**. It builds the dataset, trains YOLOv8n and YOLOv8s, evaluates them and saves everything to
+**Easiest — Kaggle (free 2× T4 GPU, runs in the background):**
+
+1. Sign in at [kaggle.com](https://www.kaggle.com) and verify your phone number (needed for GPU + internet).
+2. **Create → New Notebook → File → Import Notebook →** paste
+   `https://github.com/rajidkkfinnest-ops/room-inventory-detector/blob/main/training/kaggle_train.ipynb`
+3. Right panel: **Accelerator → GPU T4 x2**, **Internet → On**.
+4. **Save Version → Save & Run All (Commit)**. Close the browser; it takes about 4–6 h.
+5. Open the finished version → **Output** → download `best.pt`, `RESULTS.md`,
+   `count_accuracy.txt`, `demo.gif`. Put `best.pt` in `models/`, replace `RESULTS.md`,
+   and save `demo.gif` as `docs/demo.gif`.
+
+The Kaggle notebook builds ~8k Open Images photos, trains YOLOv8n and YOLOv8s, evaluates
+both against the COCO baseline, picks the winner, checks count accuracy on 20 test photos
+and makes the demo GIF — all in one run.
+
+**Alternative — Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rajidkkfinnest-ops/room-inventory-detector/blob/main/training/colab_train.ipynb)
+open [training/colab_train.ipynb](training/colab_train.ipynb) (T4 GPU) and **Run all**. It builds the dataset, trains YOLOv8n and YOLOv8s, evaluates them and saves everything to
 Google Drive, resuming automatically after a disconnect. A GPU is needed; CPU training
 on thousands of images takes days.
 
@@ -167,7 +181,7 @@ detector/
   templates/, static/   demo pages
   tests.py              API tests (fake model, no weights needed)
 training/               Open Images + Roboflow download, dataset split, train, evaluate,
-                        count accuracy, Colab notebook
+                        count accuracy, Kaggle + Colab notebooks
 deploy/                 Hugging Face Spaces deploy, demo GIF maker
 docs/LABELING_GUIDE.md
 RESULTS.md              every training run
