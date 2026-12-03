@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ultralytics import YOLO
 
-from common import DATA_YAML, ROOT
+from common import DATA_YAML, ROOT, resolved_data_yaml
 
 
 def main():
@@ -36,7 +36,7 @@ def main():
     else:
         name = args.name or f"{Path(args.model).stem}_e{args.epochs}"
         results = YOLO(args.model).train(
-            data=args.data,
+            data=resolved_data_yaml(args.data),
             epochs=args.epochs,
             imgsz=args.imgsz,
             batch=args.batch,

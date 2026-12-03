@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 from ultralytics import YOLO
 
-from common import COCO_TO_ROOM, DATA_YAML, RESULTS_MD, ROOM_CLASSES
+from common import COCO_TO_ROOM, DATA_YAML, RESULTS_MD, ROOM_CLASSES, resolved_data_yaml
 
 OVERLAP = [c for c in ROOM_CLASSES if c in COCO_TO_ROOM.values()]
 
@@ -116,7 +116,7 @@ def main():
         overlap, label, weights = None, f"Baseline (COCO {Path(args.baseline).stem}, 6 classes)", args.baseline
     else:
         model = YOLO(args.weights)
-        m = model.val(data=str(args.data), split=args.split, imgsz=args.imgsz, plots=False)
+        m = model.val(data=resolved_data_yaml(args.data), split=args.split, imgsz=args.imgsz, plots=False)
         overall = summarize(m, model.names, list(model.names))
         overlap_ids = [i for i, n in model.names.items() if n in OVERLAP]
         overlap = summarize(m, model.names, overlap_ids)

@@ -86,22 +86,30 @@ to store images on S3 instead. Keys live only in `.env`, which is git-ignored.
 ## Training your own model
 
 **Easiest:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rajidkkfinnest-ops/room-inventory-detector/blob/main/training/colab_train.ipynb)
-open [training/colab_train.ipynb](training/colab_train.ipynb) in Google Colab
-(T4 GPU) — it runs every step below and saves checkpoints to Google Drive.
+open [training/colab_train.ipynb](training/colab_train.ipynb) in Google Colab (T4 GPU) and
+**Run all**. It builds the dataset, trains YOLOv8n and YOLOv8s, evaluates them and saves everything to
+Google Drive, resuming automatically after a disconnect. A GPU is needed; CPU training
+on thousands of images takes days.
 
-Locally: `pip install -r requirements-train.txt`, then:
+**Data sources** (merged and re-split 70/20/10 by `split_dataset.py`):
 
-```
-datasets/raw/<roboflow exports>/   # from training/download_roboflow.py
-datasets/raw/kerala_homes/         # your own 150–200 labelled photos (YOLOv8 export)
-```
+| Source | What | Script |
+|---|---|---|
+| [Open Images V7](https://storage.googleapis.com/openimages/web/index.html) (CC BY 4.0) | ~8k real photos with human-drawn boxes for **all 9 classes** | `download_openimages.py` |
+| Your own photos | 150–200 labelled Kerala-home photos — fixes the Western-home bias | label per [docs/LABELING_GUIDE.md](docs/LABELING_GUIDE.md) |
+| Roboflow Universe (optional) | extra furniture datasets | `download_roboflow.py` |
 
-1. Label following [docs/LABELING_GUIDE.md](docs/LABELING_GUIDE.md).
-2. Download public data from Roboflow Universe (`ROBOFLOW_API_KEY` in `.env`):
+Locally (`pip install -r requirements-train.txt`):
+
+1. Download Open Images (≈ 2.3 GB of annotations + ≈ 1.5 GB of images at 1500 per class):
+   ```bash
+   python training/download_openimages.py --max-per-class 1500
+   ```
+2. Add your own labelled photos at `datasets/raw/kerala_homes/` (YOLOv8 export), and optionally Roboflow data:
    ```bash
    python training/download_roboflow.py <workspace>/<project>/<version>
    ```
-3. Merge sources, remap class names onto ours, split 70/20/10 and check you have ≥ 100 labels per class:
+3. Merge sources, remap class names onto ours, split 70/20/10 and check label counts per class:
    ```bash
    python training/split_dataset.py datasets/raw/*
    ```
@@ -158,7 +166,7 @@ detector/
   models.py             Inspection (history)
   templates/, static/   demo pages
   tests.py              API tests (fake model, no weights needed)
-training/               Roboflow download, dataset split, train, evaluate,
+training/               Open Images + Roboflow download, dataset split, train, evaluate,
                         count accuracy, Colab notebook
 deploy/                 Hugging Face Spaces deploy, demo GIF maker
 docs/LABELING_GUIDE.md
