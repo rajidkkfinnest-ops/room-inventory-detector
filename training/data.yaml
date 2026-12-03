@@ -1,0 +1,16 @@
+# YOLO dataset config. Run training/split_dataset.py first to create datasets/room/.
+path: ../datasets/room
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: chair
+  1: sofa
+  2: bed
+  3: table
+  4: tv
+  5: wardrobe
+  6: refrigerator
+  7: washing_machine
+  8: fan

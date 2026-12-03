@@ -1,0 +1,31 @@
+{% extends "detector/base.html" %}
+{% block title %}Inspection #{{ inspection.pk }} · Room Inventory Detector{% endblock %}
+{% block content %}
+<p><a href="{% url 'history' %}">← History</a></p>
+<h2 style="margin-top:0">Inspection #{{ inspection.pk }}</h2>
+<p class="muted">{{ inspection.get_source_display }} · {{ inspection.original_name }} · {{ inspection.created_at|date:"M j, Y H:i" }} · {{ inspection.inference_ms }} ms · {{ inspection.model_name }}</p>
+<div class="grid" style="margin-top:0">
+  <div class="card">
+    <img class="result-img" src="{{ inspection.annotated.url }}" alt="Detected furniture">
+    {% if inspection.best_frame_second is not None %}<p class="muted">Frame at {{ inspection.best_frame_second }}s (the frame with the most items).</p>{% endif %}
+    <p><a href="{{ inspection.image.url }}">Original image</a> · <a href="{% url 'api-history-detail' inspection.pk %}">JSON</a></p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Inventory</h3>
+    {% if inspection.counts %}
+    <table>
+      <thead><tr><th>Item</th><th class="num">Count</th></tr></thead>
+      <tbody>{% for cls, n in inspection.counts.items %}<tr><td>{{ cls }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+      <tfoot><tr><td>Total</td><td class="num">{{ inspection.total_items }}</td></tr></tfoot>
+    </table>
+    {% else %}<div class="notice">No furniture detected.</div>{% endif %}
+    {% if inspection.frames %}
+    <h3>Per frame</h3>
+    <table>
+      <thead><tr><th>Second</th><th>Items</th></tr></thead>
+      <tbody>{% for f in inspection.frames %}<tr><td>{{ f.second }}</td><td>{% for cls, n in f.counts.items %}{{ cls }}: {{ n }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">—</span>{% endfor %}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

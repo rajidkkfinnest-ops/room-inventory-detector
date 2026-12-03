@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+media/
+staticfiles/
+runs/
+datasets/
+models/*.pt
+!models/.gitkeep
+*.pt
+.ipynb_checkpoints/

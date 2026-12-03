@@ -1,0 +1,27 @@
+{% extends "detector/base.html" %}
+{% block title %}History · Room Inventory Detector{% endblock %}
+{% block content %}
+<h2 style="margin-top:0">Past inspections</h2>
+{% if page.object_list %}
+<div class="history-list">
+  {% for item in page %}
+  <a class="card" href="{% url 'inspection-detail' item.pk %}">
+    <img src="{{ item.annotated.url }}" alt="Inspection {{ item.pk }}" loading="lazy">
+    <div class="body">
+      <div><strong>#{{ item.pk }}</strong> · {{ item.get_source_display }} · {{ item.total_items }} item{{ item.total_items|pluralize }}</div>
+      <div class="muted" style="font-size:13px">{{ item.created_at|date:"M j, Y H:i" }}</div>
+      <div class="chips" style="margin-top:8px">
+        {% for cls, n in item.counts.items %}<span class="chip">{{ cls }}: {{ n }}</span>{% empty %}<span class="muted">Nothing detected</span>{% endfor %}
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+<div class="pagination">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><p>No inspections yet. <a href="{% url 'index' %}">Upload a room photo</a> to get started.</p></div>
+{% endif %}
+{% endblock %}

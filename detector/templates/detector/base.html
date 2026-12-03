@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Room Inventory Detector{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'detector/style.css' %}">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Room Inventory Detector</h1>
+      <nav>
+        <a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">Detect</a>
+        <a href="{% url 'history' %}" class="{% if request.resolver_match.url_name != 'index' %}active{% endif %}">History</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">{% block content %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

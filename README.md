@@ -1,0 +1,147 @@
+# Room Inventory Detector
+
+Upload a photo (or a short video) of a room and get back a furniture inventory —
+`chair: 4, sofa: 1, tv: 1` — plus the image with every detection boxed and labelled.
+
+Built with a fine-tuned **YOLOv8** model, a **Django REST** API and a small web demo.
+It is a computer-vision portfolio project covering the whole loop: data labeling,
+training, evaluation against a baseline, and serving.
+
+**Detected classes (9):** chair, sofa, bed, table, tv, wardrobe, refrigerator, washing_machine, fan
+
+> Until fine-tuned weights are placed at `models/best.pt`, the app runs on the
+> COCO-pretrained `yolov8n.pt` and maps its labels onto ours (chair, couch→sofa,
+> bed, dining table→table, tv, refrigerator). Wardrobe, washing machine and fan
+> need the fine-tuned model.
+
+## Quick start (≈ 10 minutes)
+
+Requires Python 3.11+.
+
+```bash
+git clone <this repo> && cd room-inventory-detector
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt          # CPU PyTorch; ~1 GB download
+cp .env.example .env
+python manage.py migrate
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000, drop in a room photo. The first start downloads
+`yolov8n.pt` (6 MB) if no fine-tuned model is present.
+
+Run the tests:
+
+```bash
+python manage.py test detector
+```
+
+### Docker
+
+```bash
+docker build -t room-inventory .
+docker run -p 8000:8000 -v "$PWD/models:/app/models" room-inventory
+```
+
+## API
+
+| Method | Endpoint | Input | Returns |
+|---|---|---|---|
+| POST | `/api/detect/` | `image` (multipart, JPG/PNG ≤ 10 MB) | detection result |
+| POST | `/api/detect-video/` | `video` (multipart, ≤ 30 s) | per-class **max** count in any one frame |
+| GET | `/api/history/` | `?limit=&offset=` | past inspections |
+| GET | `/api/history/<id>/` | — | one inspection in full |
+| GET | `/api/health/` | — | which model is loaded |
+
+```bash
+curl -F image=@living_room.jpg http://127.0.0.1:8000/api/detect/
+```
+
+```json
+{
+  "id": 12,
+  "image_url": "https://<bucket>.s3.amazonaws.com/uploads/3f2a….jpg",
+  "annotated_url": "https://<bucket>.s3.amazonaws.com/results/9c1e….jpg",
+  "counts": {"chair": 4, "sofa": 1, "table": 1, "tv": 1},
+  "detections": [{"class": "chair", "confidence": 0.91, "box": [120, 340, 260, 520]}],
+  "inference_ms": 85,
+  "model": "best.pt"
+}
+```
+
+`box` is `[x1, y1, x2, y2]` in pixels. Only detections with confidence ≥ 0.4 are returned.
+If nothing is found, `counts` is `{}` and a `message` field explains why.
+Errors return HTTP 400 with `{"error": "..."}` (not an image, over 10 MB, video too long, …).
+
+Video: one frame per second is analysed; `counts` is the highest number of each item
+seen in a single frame (no cross-frame tracking), and the annotated image is the frame
+with the most detections.
+
+## Storage
+
+By default uploads and annotated images go to `./media` and results to SQLite.
+Set `AWS_STORAGE_BUCKET_NAME`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.env`
+to store images on S3 instead. Keys live only in `.env`, which is git-ignored.
+
+## Training your own model
+
+```
+datasets/raw/roboflow/       # export from Roboflow Universe (YOLOv8 format)
+datasets/raw/kerala_homes/   # your own 150–200 labelled photos
+```
+
+1. Label following [docs/LABELING_GUIDE.md](docs/LABELING_GUIDE.md).
+2. Merge sources, remap classes, split 70/20/10 and check you have ≥ 100 labels per class:
+   ```bash
+   python training/split_dataset.py datasets/raw/roboflow datasets/raw/kerala_homes
+   ```
+3. Train both candidates (on Colab: `--device 0 --project /content/drive/MyDrive/runs`):
+   ```bash
+   python training/train.py --model yolov8n.pt --epochs 80
+   python training/train.py --model yolov8s.pt --epochs 80
+   ```
+   Interrupted? `python training/train.py --resume <run>/weights/last.pt`
+4. Evaluate on the test split and record everything in [RESULTS.md](RESULTS.md):
+   ```bash
+   python training/evaluate.py --baseline yolov8n.pt --record
+   python training/evaluate.py --weights runs/train/yolov8n_e80/weights/best.pt --epochs 80 --record
+   ```
+5. Check counting accuracy against 20 hand-counted photos:
+   ```bash
+   python training/count_accuracy.py --images datasets/count_test --csv datasets/count_test/counts.csv
+   ```
+6. Copy the winner to `models/best.pt` and restart the server.
+
+## Project layout
+
+```
+config/                 Django settings & URLs
+detector/
+  api.py                REST endpoints
+  classes.py            the 9 classes + label mapping (COCO, dataset aliases)
+  services/inference.py YOLO wrapper, loaded once per process
+  services/drawing.py   boxes + labels on the image
+  services/video.py     1 fps sampling, per-class max count
+  validators.py         file type / size / content checks
+  models.py             Inspection (history)
+  templates/, static/   demo pages
+  tests.py              API tests (fake model, no weights needed)
+training/               dataset split, train, evaluate, count accuracy
+docs/LABELING_GUIDE.md
+RESULTS.md              every training run
+```
+
+## Configuration (`.env`)
+
+| Variable | Default | |
+|---|---|---|
+| `MODEL_WEIGHTS` | `models/best.pt` | fine-tuned weights; falls back to the baseline if missing |
+| `CONFIDENCE_THRESHOLD` | `0.4` | minimum detection confidence |
+| `AWS_STORAGE_BUCKET_NAME` | — | enables S3 storage |
+| `DJANGO_DEBUG` | `1` | set `0` in production |
+| `MAX_VIDEO_MB` | `100` | video upload limit |
+
+## Out of scope (v1)
+
+Room volume / real object size, AR/LiDAR/3D, user accounts, mobile app,
+and de-duplicating the same item across video frames.

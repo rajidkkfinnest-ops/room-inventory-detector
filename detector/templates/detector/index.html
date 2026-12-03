@@ -1,0 +1,40 @@
+{% extends "detector/base.html" %}
+{% load static %}
+{% block content %}
+<section class="card">
+  <div class="tabs" role="tablist">
+    <button type="button" class="active" data-mode="image">Photo</button>
+    <button type="button" data-mode="video">Video</button>
+  </div>
+  <form id="upload-form">
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept="image/jpeg,image/png">
+      <strong id="drop-title">Drop a room photo here or click to choose</strong>
+      <div class="muted" id="drop-hint">JPG or PNG, up to 10 MB</div>
+      <div id="file-name" class="muted"></div>
+    </label>
+    <button class="btn" id="submit-btn" type="submit" disabled>Detect furniture</button>
+  </form>
+  <div id="error" class="error" hidden></div>
+  <p class="muted" style="margin-bottom:0">Detects: {{ classes|join:", " }}</p>
+</section>
+
+<section class="grid" id="result" hidden>
+  <div class="card">
+    <img id="annotated" class="result-img" alt="Photo with detected furniture outlined">
+    <p class="muted" id="frame-note" hidden></p>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0;font-size:17px">Inventory</h2>
+    <div id="empty" class="notice" hidden></div>
+    <table id="counts">
+      <thead><tr><th>Item</th><th class="num">Count</th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr><td>Total</td><td class="num" id="total"></td></tr></tfoot>
+    </table>
+    <p class="muted" id="meta"></p>
+    <p><a id="detail-link" href="#">Open in history</a></p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'detector/app.js' %}"></script>{% endblock %}
